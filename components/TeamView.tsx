@@ -2,10 +2,68 @@
 
 import { toast } from 'sonner'
 import { useState } from 'react'
-import { Shield, User, UserX, UserCheck } from 'lucide-react'
+import { Download, Shield, Trash2, UserX, UserCheck } from 'lucide-react'
 
-export default function TeamView({ members }: { members: any[] }) {
+type TeamMember = {
+  userId: string
+  email: string
+  role: string
+  allowRecruiterSchedule: boolean
+  isCurrentUser: boolean
+}
+
+export default function TeamView({ members }: { members: TeamMember[] }) {
   const [actionLoading, setActionLoading] = useState<string | null>(null)
+
+  const handleExport = async (userId: string) => {
+    setActionLoading(userId)
+    try {
+      const res = await fetch(`/api/team/users/${encodeURIComponent(userId)}`)
+      if (!res.ok) {
+        const data = await res.json()
+        toast.error(data.error || 'Failed to export user data')
+        return
+      }
+
+      const blobUrl = URL.createObjectURL(await res.blob())
+      const link = document.createElement('a')
+      link.href = blobUrl
+      link.download = 'user-data-export.json'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
+    } catch {
+      toast.error('Failed to export user data')
+    } finally {
+      setActionLoading(null)
+    }
+  }
+
+  const handleDelete = async (userId: string, email: string) => {
+    const confirmed = confirm(
+      `Delete ${email}'s account? Personal data and uploaded files will be removed. Invoice and business history will be retained with identifying links anonymized. This cannot be undone.`
+    )
+    if (!confirmed) return
+
+    setActionLoading(userId)
+    try {
+      const res = await fetch(`/api/team/users/${encodeURIComponent(userId)}`, {
+        method: 'DELETE',
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to delete user')
+        return
+      }
+      toast.success('User account and personal data deleted')
+      window.location.reload()
+    } catch {
+      toast.error('Failed to delete user')
+    } finally {
+      setActionLoading(null)
+    }
+  }
 
   const handleToggleSchedule = async (userId: string, currentValue: boolean) => {
     setActionLoading(userId)
@@ -82,7 +140,7 @@ export default function TeamView({ members }: { members: any[] }) {
   }
 
   const getRoleBadge = (role: string) => {
-    const styles: any = {
+    const styles: Record<string, string> = {
       admin: 'bg-purple-100 text-purple-700',
       recruiter: 'bg-blue-100 text-blue-700',
       suspended: 'bg-red-100 text-red-700',
@@ -143,6 +201,13 @@ export default function TeamView({ members }: { members: any[] }) {
                   </td>
                   <td className="p-4">
                     <div className="flex gap-2">
+                      <button
+                        onClick={() => handleExport(member.userId)}
+                        disabled={actionLoading === member.userId}
+                        className="text-xs bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg hover:bg-slate-200 font-medium flex items-center gap-1 disabled:opacity-50"
+                      >
+                        <Download className="w-3 h-3" /> Export data
+                      </button>
                       {!member.isCurrentUser && (
                         <>
                           <button
@@ -172,6 +237,15 @@ export default function TeamView({ members }: { members: any[] }) {
                               </>
                             )}
                           </button>
+                          {member.role !== 'super_admin' && (
+                            <button
+                              onClick={() => handleDelete(member.userId, member.email)}
+                              disabled={actionLoading === member.userId}
+                              className="text-xs bg-red-50 text-red-700 px-3 py-1.5 rounded-lg hover:bg-red-100 font-medium flex items-center gap-1 disabled:opacity-50"
+                            >
+                              <Trash2 className="w-3 h-3" /> Delete user
+                            </button>
+                          )}
                         </>
                       )}
                     </div>

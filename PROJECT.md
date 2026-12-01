@@ -118,6 +118,8 @@ Auto-deploys on git push origin main
 - Team page rewrite
 - Jobs "View Applicants" -> filtered applications
 - Assign feature creates Application records
+- Admin-managed user JSON export and account deletion/anonymization
+- Self-service account data export, deletion/anonymization, and database health endpoint
 
 ## Known issues / TODOs
 - Bell notification count hardcoded
@@ -169,7 +171,7 @@ UPDATE "Roles" SET role = 'admin' WHERE user_id = (SELECT id FROM "User" WHERE e
 22. CI/CD (tests on push)
 23. Staging environment
 24. Cookie consent banner
-25. GDPR export/delete endpoints
+25. UptimeRobot monitor configuration (requires account access and alert destination)
 26. Admin audit log
 
 ### Phase D - Security extras (~5 hrs)
@@ -191,6 +193,16 @@ UPDATE "Roles" SET role = 'admin' WHERE user_id = (SELECT id FROM "User" WHERE e
 - Env vars are STATIC - update Vercel after rotating locally
 - If build fails: check Vercel -> Deployment -> Build Logs
 - Network hiccups on git push: retry, ipconfig /flushdns, or wait 5 min
+
+## Account privacy and uptime
+- `/account/profile` lets users export their account data or request deletion after password confirmation.
+- Deletion removes personal data and uploaded files; invoice and business records are retained with identifying links anonymized.
+- `GET /api/health` checks database availability; configure UptimeRobot to monitor `https://remotehirring.com/api/health` after deploying this endpoint.
+
+## Playwright end-to-end tests
+- Set `E2E_DATABASE_URL` to a dedicated test database, then run `npm run test:e2e`.
+- The tests create and clean up their own users, job, application, and invoice; email delivery is disabled.
+- Install the browser once with `npx playwright install chromium`.
 
 ## How to continue in new chat
 1. Paste this PROJECT.md

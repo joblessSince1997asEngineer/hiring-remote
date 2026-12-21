@@ -14,6 +14,7 @@ export default async function TeamPage() {
 
   // Fetch all team members (Admins and Recruiters)
   const teamMembers = await prisma.roles.findMany({
+    where: { role: { not: 'deleted' } },
     orderBy: { role: 'asc' },
   })
 

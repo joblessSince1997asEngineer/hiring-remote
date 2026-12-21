@@ -25,6 +25,10 @@ type SendEmailOptions = {
 }
 
 export async function sendEmail(opts: SendEmailOptions) {
+  if (process.env.DISABLE_EMAIL_DELIVERY === 'true') {
+    return { success: false, error: 'Email delivery disabled' }
+  }
+
   try {
     const html = emailTemplate({
       title: opts.title,

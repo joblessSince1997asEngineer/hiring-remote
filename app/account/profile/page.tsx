@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Upload, CheckCircle2, Loader2, FileText } from 'lucide-react'
+import AccountPrivacyControls from '@/components/AccountPrivacyControls'
 
 export default function ProfilePage() {
   const router = useRouter()
@@ -354,6 +355,7 @@ export default function ProfilePage() {
 
           </form>
         </div>
+        <AccountPrivacyControls />
       </div>
     </div>
   )
